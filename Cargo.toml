@@ -1,0 +1,33 @@
+[package]
+name = "wedge"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "wedge: a modular multi-architecture assembler for x86_64, AArch64 and RISC-V (RV64GC)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/smegasberla/wedge"
+homepage = "https://github.com/smegasberla/wedge"
+readme = "README.md"
+keywords = ["assembler", "x86-64", "aarch64", "riscv", "elf"]
+categories = ["development-tools::build-utils", "compilers"]
+
+[lib]
+name = "wedge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wedge"
+path = "src/main.rs"
+
+[dependencies]
+
+[dev-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+
+[profile.test]
+opt-level = 1

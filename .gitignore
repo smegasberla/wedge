@@ -1,0 +1,8 @@
+# Build output
+/target/
+
+# Reference toolchain fetched by tools/fetch-gnu.sh (see tests/golden.rs).
+# It is a local test dependency, not part of the source tree.
+/tools/gnu/
+/tools/debs/
+.crush/

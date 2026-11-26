@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="wedge">
+  <title>wedge</title>
+  <rect width="512" height="512" fill="#0D1117"/>
+  <path d="M96 352 H416 V128 Z" fill="#2DD4BF"/>
+  <path d="M96 368 H416 V388 H96 Z" fill="#155E5B"/>
+</svg>
