@@ -4,9 +4,16 @@
     Builds and installs wedge on Windows.
 
 .DESCRIPTION
-    Compiles a release binary from this checkout with Cargo, copies it to an
-    install directory, and adds that directory to the current user's PATH.
-    Requires a Rust toolchain (https://rustup.rs).
+    Compiles a release binary with Cargo, copies it to an install directory, and
+    adds that directory to the current user's PATH. Requires a Rust toolchain
+    (https://rustup.rs).
+
+    Run it from a checkout, or pipe it straight from the network:
+
+        irm https://raw.githubusercontent.com/smegasberla/wedge/master/install.ps1 | iex
+
+    When piped there is no checkout to build from, so the source tarball is
+    downloaded to a temporary directory and removed afterwards.
 
 .PARAMETER Prefix
     Install directory. Defaults to %LOCALAPPDATA%\Programs\wedge.
@@ -28,10 +35,39 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $bin = 'wedge.exe'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repo = 'smegasberla/wedge'
+$tarball = "https://codeload.github.com/$repo/tar.gz/refs/heads/master"
 
-if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {
-    throw "$root does not look like a wedge checkout (no Cargo.toml)."
+$root = $null
+$scriptPath = $MyInvocation.MyCommand.Path
+if ($scriptPath) { $root = Split-Path -Parent $scriptPath }
+
+$temp = $null
+if (-not $root -or -not (Test-Path (Join-Path $root 'Cargo.toml'))) {
+    # No checkout next to this script, so treat it as a standalone installer.
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ('wedge-install-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $temp | Out-Null
+    try {
+        Write-Host "==> Downloading $repo (master)"
+        $archive = Join-Path $temp 'src.tar.gz'
+        Invoke-WebRequest -UseBasicParsing -Uri $tarball -OutFile $archive
+
+        Write-Host "==> Unpacking"
+        & tar -xzf $archive -C $temp
+        if ($LASTEXITCODE -ne 0) { throw 'could not unpack the source archive' }
+        Remove-Item -Force $archive
+
+        $dir = Get-ChildItem -Path $temp -Directory | Select-Object -First 1
+        if (-not $dir) { throw 'downloaded archive did not contain a wedge checkout' }
+        $root = $dir.FullName
+        if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {
+            throw 'downloaded archive did not contain a wedge checkout'
+        }
+    }
+    catch {
+        Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+        throw
+    }
 }
 
 $cargo = Get-Command cargo -ErrorAction SilentlyContinue
@@ -74,5 +110,12 @@ if (-not $NoPath) {
 }
 
 & $target --version
+
+if ($temp) {
+    Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+}
+else {
+    Write-Host "The build directory $root\target was left alone; delete it or the checkout if you are done."
+}
 
 Write-Host "==> Done. Run 'wedge --help' to get started."

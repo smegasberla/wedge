@@ -36,9 +36,72 @@ an explicit limit. Malformed input produces a diagnostic, never a panic.
 ## Install
 
 `wedge` is a single static binary with no runtime dependencies. The install
-scripts build it from this checkout with Cargo and put it on your `PATH`.
+scripts build it with Cargo from a source tarball and put it on your `PATH`.
+You can run them straight from the network with `curl` or `irm`, or from a
+clone if you already have one.
 
-### Linux and macOS
+Both routes need a Rust toolchain (1.75 or newer, [rustup](https://rustup.rs))
+and nothing else: there are no dependencies to fetch and no system libraries to
+match.
+
+### Linux and macOS: `curl`
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/smegasberla/wedge/master/install.sh | sh
+```
+
+This downloads the current source into a temporary directory, builds the release
+binary, installs it to `~/.local/bin/wedge`, and deletes the temporary tree.
+Arguments are passed after `sh -s --`:
+
+```sh
+# into /usr/local/bin (may need sudo)
+curl -fsSL https://raw.githubusercontent.com/smegasberla/wedge/master/install.sh | sudo sh -s -- --system
+
+# into a directory of your choosing
+curl -fsSL https://raw.githubusercontent.com/smegasberla/wedge/master/install.sh | sh -s -- --prefix "$HOME/opt"
+```
+
+Removing it again needs no download of the source, only the uninstall script:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/smegasberla/wedge/master/uninstall.sh | sh
+curl -fsSL https://raw.githubusercontent.com/smegasberla/wedge/master/uninstall.sh | sudo sh -s -- --system
+```
+
+If you would rather read the scripts before running them, fetch them first and
+compare against the copies in this repository:
+
+```sh
+curl -fsSL -o install.sh https://raw.githubusercontent.com/smegasberla/wedge/master/install.sh
+sh install.sh
+```
+
+### Windows: `irm`
+
+```powershell
+irm https://raw.githubusercontent.com/smegasberla/wedge/master/install.ps1 | iex
+```
+
+This downloads the current source to a temporary directory, builds the release
+binary, installs it to `%LOCALAPPDATA%\Programs\wedge`, adds that directory to
+your user `PATH`, prints the installed version, and cleans up. Open a new
+terminal afterwards so the updated `PATH` is picked up.
+
+To pass options, fetch the script and dot-source it with parameters:
+
+```powershell
+irm https://raw.githubusercontent.com/smegasberla/wedge/master/install.ps1 -OutFile "$env:TEMP\install.ps1"
+& "$env:TEMP\install.ps1" -Prefix C:\Tools\wedge -NoPath
+```
+
+Uninstalling is the same shape:
+
+```powershell
+irm https://raw.githubusercontent.com/smegasberla/wedge/master/uninstall.ps1 | iex
+```
+
+### From a clone
 
 ```sh
 ./install.sh            # installs to ~/.local/bin/wedge
@@ -61,15 +124,11 @@ To remove it again:
 ./uninstall.sh --system   # removes /usr/local/bin/wedge
 ```
 
-### Windows
+On Windows, from a clone:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
-
-This installs to `%LOCALAPPDATA%\Programs\wedge`, adds that directory to your
-user `PATH`, and prints the version it installed. Open a new terminal afterwards
-so the updated `PATH` is picked up.
 
 ```powershell
 # custom location, leave PATH alone
